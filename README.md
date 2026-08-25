@@ -2,8 +2,6 @@
 
 A production-ready POC demonstrating AWS Lambda versioned deployment, alias management, automated smoke testing, and zero-rebuild rollbacks.
 
----
-
 ## 🏗 Architecture & Principles
 
 ### Key Best Practice Principles
@@ -35,7 +33,7 @@ flowchart TD
 
 ---
 
-## 📚 Complete Step-by-Step Documentation (`doc/`)
+## 📚 Complete Step-by-Step Documentation Guides (`doc/`)
 
 Explore each step of the architecture in detail:
 
