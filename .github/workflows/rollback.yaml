@@ -1,0 +1,35 @@
+name: Manual Lambda Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: 'Target Published Version Number to Rollback to (e.g., 1)'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    name: Rollback Alias Pointer
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
+      FUNCTION_NAME: 'poc-versioned-lambda'
+      ALIAS_NAME: 'prod'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Make Scripts Executable
+        run: chmod +x scripts/*.sh
+
+      - name: Execute Manual Rollback
+        run: ./scripts/rollback.sh ${{ github.event.inputs.target_version }}

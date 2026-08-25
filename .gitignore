@@ -1,0 +1,18 @@
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/.terraform.lock.hcl
+terraform/initial_bootstrap.zip
+
+# Build Artifacts
+build/
+*.zip
+
+# Environment & Credentials
+.env
+*.pem
+
+# Python
+__pycache__/
+*.pyc

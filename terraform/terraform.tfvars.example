@@ -1,0 +1,4 @@
+aws_region    = "us-east-1"
+function_name = "poc-versioned-lambda"
+alias_name    = "prod"
+environment   = "poc"
