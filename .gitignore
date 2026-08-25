@@ -17,5 +17,5 @@ build/
 __pycache__/
 *.pyc
 
-#doc
-doc/08_TEAM_SUBMISSION_DOC.md
+# Documentation
+doc/
