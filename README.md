@@ -26,8 +26,8 @@ flowchart TD
     C --> D[Retrieve Previous & New Published Version]
     D --> E[Update Alias 'prod' to New Version\n`aws lambda update-alias`]
     E --> F[Run Smoke/Health Test against 'prod']
-    F -->|Pass (200 OK)| G[Success: Keep New Version on Alias]
-    F -->|Fail (Non-200 / Error)| H[Failure: Automatic Rollback Alias to Previous Version]
+    F -->|"Pass (200 OK)"| G[Success: Keep New Version on Alias]
+    F -->|"Fail (Non-200 / Error)"| H[Failure: Automatic Rollback Alias to Previous Version]
     H --> I[Notify & Fail Pipeline]
 ```
 
