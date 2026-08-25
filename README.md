@@ -1,12 +1,14 @@
-# AWS Lambda Versioned Deployment & Rollback POC
+# AWS Lambda Versioned Deployment & Zero-Rebuild Rollback POC
 
-A production-ready POC demonstrating AWS Lambda versioned deployment, alias management, automated smoke testing, and zero-rebuild rollbacks.
+A production-ready POC demonstrating AWS Lambda versioned deployment, alias management, automated post-deployment smoke testing, and zero-rebuild rollbacks.
 
-## 🏗 Architecture & Principles
+---
+
+## 🏗 Architecture & Core Design Principles
 
 ### Key Best Practice Principles
-1. **Separation of Concerns**:
-   - **Terraform**: Provisions baseline infrastructure (IAM Execution Roles, Lambda Function, CloudWatch log groups, and initial `prod` alias pointing to Version 1).
+1. **Separation of Responsibilities**:
+   - **Terraform**: Provisions baseline infrastructure (IAM Execution Roles, Lambda function skeleton, CloudWatch log groups, and initial `prod` alias pointing to Version 1).
    - **CI/CD (GitHub Actions)**: Publishes new numerical Lambda versions, shifts alias pointers, runs smoke tests, and executes rollbacks.
 2. **Terraform `ignore_changes`**:
    - The `aws_lambda_alias` resource uses `lifecycle { ignore_changes = [function_version] }` so Terraform will never revert alias pointer updates made by CI/CD.
@@ -23,39 +25,82 @@ A production-ready POC demonstrating AWS Lambda versioned deployment, alias mana
 flowchart TD
     A[Git Tag / Push / CI Trigger] --> B[CI Build & Package Zip]
     B --> C[Deploy Code & Publish Version\n`aws lambda update-function-code --publish`]
-    C --> D[Retrieve Previous & New Published Version]
+    C --> D[Retrieve Active Version & New Published Version]
     D --> E[Update Alias 'prod' to New Version\n`aws lambda update-alias`]
-    E --> F[Run Smoke/Health Test against 'prod']
-    F -->|"Pass (200 OK)"| G[Success: Keep New Version on Alias]
-    F -->|"Fail (Non-200 / Error)"| H[Failure: Automatic Rollback Alias to Previous Version]
+    E --> F[Run Smoke/Health Test against 'prod' Alias]
+    F -->|"Pass (HTTP 200)"| G[Success: Keep New Version on Alias]
+    F -->|"Fail (HTTP 500 / Error)"| H[Failure: Automatic Rollback Alias to Previous Version]
     H --> I[Notify & Fail Pipeline]
 ```
 
 ---
 
-## 📚 Complete Step-by-Step Documentation Guides (`doc/`)
+## 📁 Repository Directory Structure
 
-Explore each step of the architecture in detail:
-
-- 📄 [**Step 1: Lambda Application Code (`src/index.py`)**](file:///home/pranjalgautam/aws-lambda-poc/doc/01_LAMBDA_FUNCTION.md)
-- 📄 [**Step 2: Infrastructure as Code (`terraform/`)**](file:///home/pranjalgautam/aws-lambda-poc/doc/02_TERRAFORM_IAC.md)
-- 📄 [**Step 3: Packaging & Deployment Automation (`scripts/`)**](file:///home/pranjalgautam/aws-lambda-poc/doc/03_PACKAGING_AND_DEPLOYMENT.md)
-- 📄 [**Step 4: Smoke Testing & Auto-Rollback (`scripts/`)**](file:///home/pranjalgautam/aws-lambda-poc/doc/04_SMOKE_TESTING_AND_ROLLBACK.md)
-- 📄 [**Step 5: Zero-Rebuild Manual Rollback (`scripts/`)**](file:///home/pranjalgautam/aws-lambda-poc/doc/05_MANUAL_ROLLBACK.md)
-- 📄 [**Step 6: CI/CD Pipeline Workflows (`.github/workflows/`)**](file:///home/pranjalgautam/aws-lambda-poc/doc/06_GITHUB_ACTIONS_PIPELINE.md)
-- 🚀 [**Step 7: End-to-End Execution & Testing Walkthrough**](file:///home/pranjalgautam/aws-lambda-poc/doc/07_EXECUTION_WALKTHROUGH.md)
+```
+aws-lambda-poc/
+├── .github/
+│   └── workflows/
+│       ├── deploy.yaml           # Tag-triggered CI deployment & auto-rollback
+│       └── rollback.yaml         # One-click manual workflow dispatch rollback UI
+├── src/
+│   └── index.py                 # Lambda function handler with failure simulation mode
+├── terraform/
+│   ├── main.tf                  # IAM role, Lambda function (publish=true), prod alias (ignore_changes)
+│   ├── variables.tf             # Input variables
+│   ├── outputs.tf               # Infrastructure outputs
+│   └── terraform.tfvars.example # Example configuration file
+├── scripts/
+│   ├── package.sh               # Zip packager
+│   ├── deploy.sh                # Version publisher, alias router, smoke test & auto-rollback handler
+│   ├── smoke_test.sh            # Live alias health checker
+│   └── rollback.sh              # Zero-rebuild manual rollback script
+└── README.md                    # Comprehensive repository documentation
+```
 
 ---
 
-## ⚡ Quick Start Command Summary
+## ⚡ Quick Start & Execution Guide
 
+### 1. Initialize Baseline Infrastructure (Terraform)
 ```bash
-# 1. Initialize Baseline Infrastructure (One-time)
-cd terraform && terraform init && terraform apply -auto-approve && cd ..
+cd terraform
+terraform init
+terraform apply -auto-approve
+cd ..
+```
 
-# 2. Deploy New Version & Run Auto-Smoke Test
+### 2. Deploy New Version & Run Auto-Smoke Test
+```bash
 ./scripts/deploy.sh
+```
 
-# 3. Perform Manual Zero-Rebuild Rollback to Version 1
+### 3. Test Automated Rollback (Simulate Failure)
+1. Edit `src/index.py` and set `simulate_failure = True`.
+2. Run `./scripts/deploy.sh`.
+3. The deployment script will detect the HTTP 500 error during smoke testing and **automatically revert `prod` to the previous version**.
+
+### 4. Zero-Rebuild Manual Rollback
+To instantly shift the `prod` alias to any previous version (e.g. Version 1) in under 1 second:
+```bash
 ./scripts/rollback.sh 1
 ```
+
+---
+
+## 🤖 CI/CD with GitHub Actions
+
+### Required GitHub Secrets
+In GitHub Repository **Settings ➔ Secrets and variables ➔ Actions**:
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_REGION` (`us-east-1`)
+
+### Trigger Automated Tag Deployment
+```bash
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+### Trigger Manual One-Click Rollback UI
+Go to **Actions** tab ➔ **Manual Lambda Rollback** ➔ **Run workflow** ➔ Enter target version number ➔ Click **Run workflow**.
